@@ -66,10 +66,8 @@ const thud=ok=>{noise(ok?.9:.5,.09,ok?420:900);tone(ok?130:210,.35,.1,0,'sine',7
 let st='menu',P=0,first=0,left=[0,0],from=0,legs=[0,0],thrown=[0,0],points=[0,0],turn=[],live=false,aimP={x:0,y:0},hold=null,ph=0,sway=0,fl=null,ai=null,wait=0,after=null,lock=false;
 const clock=()=>O.game==='clock',isAi=p=>O.who==='ai'&&p===1,np=()=>O.who==='solo'?1:2,name=p=>O.who==='two'?t(p?'p2':'p1'):t(p?'cpu':'you'),dbl=()=>!!O.dbl&&!clock();
 const lab=n=>n>20?t('bull'):String(n);
-/* help: cik daudz spēle pievelk pie vajadzīgā lauka; sd: rokas trīce; ai: datora kļūda, mm */
-const LV=[{help:.6,sd:3,ai:36},{help:.35,sd:4,ai:20},{help:.1,sd:5,ai:10}];
-/* cik stipri met tieši šis spēlētājs: spēle to iemācās, atsevišķi pelei un pirkstam */
-let POW={mouse:.75,touch:.75,n:0};try{Object.assign(POW,JSON.parse(localStorage.getItem('darts-hand')||'{}'))}catch(e){}
+/* help: cik daudz spēle pievelk pie tuvākā vērtīgā punkta; sd: rokas trīce; ai: datora kļūda, mm */
+const LV=[{help:.6,sd:3,ai:36},{help:.38,sd:5,ai:20},{help:.12,sd:7,ai:10}];
 const later=(ms,f)=>{wait=ms/1000;after=f};
 function match(){legs=[0,0];first=0;leg()}
 function leg(){left=clock()?[1,1]:[+O.game,+O.game];thrown=[0,0];points=[0,0];P=first;live=true;$('menu').hidden=$('end').hidden=true;for(const a of PO)for(const d of a)d.visible=false;begin()}
@@ -106,29 +104,26 @@ $('mRules').onclick=$('bRules').onclick=()=>$('rules').hidden=false;$('rOk').onc
 const ray=new T3.Raycaster(),pl=new T3.Plane(new T3.Vector3(0,0,1),0),v3=new T3.Vector3();
 /* pirksta vieta uz dēļa plaknes, milimetros; kamera šim ir nekustīga, lai tēmējums nelēkā */
 const mm=(x,y)=>{const k=2*Math.tan(17*Math.PI/180)*base.d/innerHeight;return{x:(x-innerWidth/2)*k,y:base.y-(y-innerHeight/2)*k,k}};
-const rest=()=>({x:innerWidth/2,y:innerHeight*(document.body.classList.contains('ls')?.76:innerWidth<700?.86:.84)});
+const rest=()=>({x:innerWidth/2,y:innerHeight*(document.body.classList.contains('ls')?.93:innerWidth<700?.93:.94)});
 const lim=p=>{const r=Math.hypot(p.x,p.y),k=r>215?215/r:1;return{x:p.x*k,y:p.y*k}};
 let hand=null,note='',noteT=0,tries=0;const tell=k=>{note=k;noteT=1.6;hud()};
-cv.addEventListener('pointerdown',e=>{audio();if(st!=='aim'||hold||e.button>0)return;cv.setPointerCapture(e.pointerId);hold={id:e.pointerId,t:0,k:e.pointerType==='mouse'?'mouse':'touch',s:[[e.timeStamp,e.clientX,e.clientY]]};delete K.on;cv.style.cursor='grabbing';hud()});
+cv.addEventListener('pointerdown',e=>{audio();if(st!=='aim'||hold||e.button>0)return;cv.setPointerCapture(e.pointerId);hold={id:e.pointerId,t:0,s:[[e.timeStamp,e.clientX,e.clientY]]};delete K.on;cv.style.cursor='grabbing';hud()});
 cv.addEventListener('pointermove',e=>{if(!hold||hold.id!==e.pointerId)return;const L=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of L.length?L:[e])hold.s.push([q.timeStamp,q.clientX,q.clientY]);if(hold.s.length>400)hold.s.splice(0,200)});
-function flick(S,now){/* atgriež metiena sākumu, virzienu un ātrumu ekrāna augstumos sekundē */
-  const h=innerHeight,n=S.length;if(n<3)return null;const vel=(i,j)=>{const d=Math.max(1,S[i][0]-S[j][0]);return[(S[i][1]-S[j][1])/d*1000/h,-(S[i][2]-S[j][2])/d*1000/h]};
-  const back=(i,ms)=>{let j=i;while(j>0&&S[i][0]-S[j][0]<ms)j--;return j};
-  let top=0,ti=-1;for(let i=n-1;i>0&&now-S[i][0]<190;i--){const v=vel(i,back(i,32))[1];if(v>top){top=v;ti=i}}
-  if(ti<0||top<.75||now-S[n-1][0]>130)return null;
-  let b=ti;while(b>0){const j=back(b,24);if(j===b||vel(b,j)[1]<Math.max(.32,top*.16))break;b=j}
-  const e=n-1,dx=S[e][1]-S[b][1],dy=S[b][2]-S[e][2];if(dy<h*.035)return null;
-  /* virziens: taisne, kas vislabāk iet caur visu kustību */
-  let mx=0,my=0,c=0;for(let i=b;i<=e;i++){mx+=S[i][1];my+=S[i][2];c++}mx/=c;my/=c;let u=0,w=0;for(let i=b;i<=e;i++){const p=S[i][1]-mx,q=S[i][2]-my;u+=p*q;w+=q*q}const tn=w>1?-u/w:dx/dy;
-  return{x:S[b][1],y:S[b][2],tan:clamp((tn+dx/dy)/2,-2.5,2.5),v:top,len:Math.hypot(dx,dy)/h}}
-function release(e){const q=hold;hold=null;cv.style.cursor='';if(st!=='aim')return;const f=flick(q.s,e.timeStamp);if(!f){tell(q.t>.15?'soft':'hold');return}
-  const l=LV[O.lvl],A=mm(f.x,f.y),q0=rest(),N0=-mm(q0.x,q0.y).y,force=f.v**.6*f.len**.4,cs=1/Math.hypot(1,f.tan),far=N0*Math.min(2.1,(force/POW[q.k])**.75);
-  let x=A.x+f.tan*cs*far,y=A.y+cs*far;const w=goal(),g=clock()&&left[P]>20?[0,0]:D.at(w.n,w.m),gx=g[0]-A.x,gy=g[1]-A.y,need=Math.hypot(gx,gy),ang=Math.abs(Math.atan2(gx,gy)-Math.atan(f.tan));
-  /* iemācās spēlētāja spēku no metieniem, kas gāja vajadzīgā lauka virzienā */
-  const dy=y-g[1],dx=x-g[0];if(ang<.4&&need>40&&far/need>.4&&far/need<2.3){const best=force/(need/N0)**(1/.75);POW[q.k]=clamp(POW[q.k]*Math.exp((POW.n<4?.55:.22)*Math.log(best/POW[q.k])),.2,3);POW.n++;try{localStorage.setItem('darts-hand',JSON.stringify(POW))}catch(e){}}
-  const d=Math.hypot(dx,dy),pull=l.help*clamp(1.35-d/150,0,1);x-=dx*pull;y-=dy*pull;x+=gauss()*l.sd;y+=gauss()*l.sd;tries++;
-  if(d>58)tell(Math.abs(dy)>Math.abs(dx)?(dy>0?'fast':'slow'):dx>0?'toR':'toL');
-  const p=PO[P][turn.length].position;throwAt(x,y,{x:p.x,y:p.y,z:p.z});if(fl)fl.dur=clamp(.4-.05*f.v,.22,.4)}
+/* metiens: šautriņa trāpa tur, kur atlaižot rāda tās smaile, un vēl mazliet palido kustības virzienā. Nekas netiek minēts vai mācīts, tāpēc vienāda kustība vienmēr dod vienādu metienu */
+const TIP=.075;/* cik augstu virs pirksta ir smaile, ekrāna augstumos */
+function flick(S,now){const h=innerHeight,n=S.length,E=S[n-1];let j=n-1;while(j>0&&E[0]-S[j-1][0]<=70)j--;const d=Math.max(8,E[0]-S[j][0]),idle=now-E[0];let vx=(E[1]-S[j][1])/d*1000/h,vy=(E[2]-S[j][2])/d*1000/h;if(idle>60)vx=vy=0;
+  const v=Math.hypot(vx,vy),g=v>.05?.055*(1-Math.exp(-v/1.1))/v:0;return{x:E[1]+vx*g*h,y:E[2]-TIP*h+vy*g*h,v,moved:Math.hypot(E[1]-S[0][1],E[2]-S[0][2])/h,low:E[2]}}
+/* tuvākais punkts, pie kura palīdzēt: vajadzīgais lauks, centrs vai lauka vidus */
+function assist(x,y,k){const w=goal(),g=clock()&&left[P]>20?[0,0]:D.at(w.n,w.m),d1=Math.hypot(x-g[0],y-g[1]),d0=Math.hypot(x,y);
+  if(d1<48)k*=clamp(1.5-d1/48,0,1);else if(d0<46){g[0]=g[1]=0;k=Math.min(.85,k*1.35)*clamp(1.6-d0/46,0,1)}
+  else if(d0>=170&&d0<205){g[0]=x/d0*165;g[1]=y/d0*165;k=Math.min(1,k*1.6)}
+  else if(d0<172){const a=Math.round(Math.atan2(x,y)/(Math.PI/10))*Math.PI/10;g[0]=Math.sin(a)*d0;g[1]=Math.cos(a)*d0;k*=.6}else return{x,y};
+  return{x:x+(g[0]-x)*k,y:y+(g[1]-y)*k}}
+function release(e){const q=hold;hold=null;cv.style.cursor='';if(st!=='aim')return;const f=flick(q.s,e.timeStamp);
+  /* atlaida turpat, kur satvēra, vai pašā apakšā: nemet */
+  if(f.moved<.03||f.low>rest().y-innerHeight*.02){tell('hold');return}
+  const l=LV[O.lvl],A=mm(f.x,f.y),soft=clamp(1-f.v/.55,0,1);let p2=assist(A.x,A.y-soft*30,l.help);tries++;if(soft>.6)tell('soft');
+  const p=PO[P][turn.length].position;throwAt(p2.x+gauss()*l.sd,p2.y+gauss()*l.sd,{x:p.x,y:p.y,z:p.z});if(fl)fl.dur=clamp(.36-.045*f.v,.2,.36)}
 cv.addEventListener('pointerup',e=>{if(hold&&hold.id===e.pointerId)release(e)});cv.addEventListener('pointercancel',()=>{hold=null;hud()});cv.addEventListener('contextmenu',e=>e.preventDefault());
 const K={};addEventListener('keydown',e=>{if(!$('menu').hidden||!$('rules').hidden||!$('end').hidden||st!=='aim')return;if(e.key.startsWith('Arrow'))K[e.key]=1;else if(e.code==='Space'){if(!e.repeat&&document.activeElement===document.body){audio();const l=LV[O.lvl],p=PO[P][turn.length].position;tries++;throwAt(aimP.x+gauss()*(8+l.sd*2),aimP.y+gauss()*(8+l.sd*2),{x:p.x,y:p.y,z:p.z})}}else return;K.on=1;e.preventDefault()});
 addEventListener('keyup',e=>{delete K[e.key]});
@@ -137,16 +132,16 @@ let base={d:1000,y:0},zoom=0,cx=0,cy=0;const calm=matchMedia('(prefers-reduced-m
 let Q=1,slow=0,cnt=0;const ratio=(w,h)=>Math.max(.75,Math.min(Math.max(devicePixelRatio||1,BIG?2:1),3,Math.sqrt((BIG?8294400:3600000)/(w*h)))*Q);
 function pace(ms){if(document.hidden||ms>400)return;cnt++;if(cnt<30)return;slow+=ms>25?1:-.6;if(slow<0)slow=0;if(slow>30&&Q>.4){Q*=.82;slow=0;cnt=0;R.setPixelRatio(ratio(innerWidth,innerHeight))}}
 function size(){const w=innerWidth,h=innerHeight,as=w/h;R.setPixelRatio(ratio(w,h));R.setSize(w,h,false);cam.aspect=as;cam.updateProjectionMatrix();const ls=h<521&&w>h;document.body.classList.toggle('ls',ls);
-  const tp=ls?10:w<700?226:74,bt=ls?10:w<700?86:104,av=Math.max(180,h-tp-bt),tn=Math.tan(17*Math.PI/180),need=ls||w>=700?626:560,dv=need/2/tn*h/av,dh=need/2/tn/as*(w<700?1.02:1.04);base.d=Math.max(dv,dh);base.y=((tp-bt)/2)/h*2*tn*base.d;
+  const tp=ls?10:w<700?226:74,bt=ls?10:w<700?86:104,av=Math.max(180,h-tp-bt),tn=Math.tan(17*Math.PI/180),need=ls||w>=700?626:492,dv=need/2/tn*h/av,dh=need/2/tn/as*(w<700?1.02:1.04);base.d=Math.max(dv,dh);base.y=((tp-bt)/2)/h*2*tn*base.d;
   /* istabas bilde aizpilda ekrānu; tās vidus ir aiz dēļa */
   const hv=tn*(base.d+60)*1.06,k=Math.max(1120,(hv+base.y)/.3984,(hv-base.y)/.6016,hv*as*2/16*9);wall.scale.set(k*16/9,k,1);wall.position.y=-.1016*k}
 addEventListener('resize',size);
 /* šautriņa rokā: seko pirkstam, smaile skatās uz tēmēkli */
 let hp={x:0,y:0},lean=0;const hd=new T3.Vector3();
-function holdDart(dt){const d=PO[P][turn.length];if(!d)return;const q=rest(),z=base.d*.6,bob=calm||hold?0:Math.sin(sway*2.2)*7;let tx=q.x,ty=q.y+bob;if(hold){const l=hold.s[hold.s.length-1];tx=l[1];ty=l[2]}const ox=hp.x;
-  if(!d.visible){d.visible=true;hp={x:q.x,y:innerHeight+120}}const k=Math.min(1,dt*(hold?45:7));hp.x+=(tx-hp.x)*k;hp.y+=(ty-hp.y)*k;
+function holdDart(dt){const d=PO[P][turn.length];if(!d)return;const q=rest(),z=base.d*.6,bob=calm||hold?0:Math.sin(sway*2.2)*7;let tx=q.x,ty=q.y+bob;if(hold){const l=hold.s[hold.s.length-1];tx=l[1];ty=l[2]}ty-=TIP*innerHeight;const ox=hp.x;
+  if(!d.visible){d.visible=true;hp={x:q.x,y:innerHeight+120}}const k=Math.min(1,dt*(hold?60:8));hp.x+=(tx-hp.x)*k;hp.y+=(ty-hp.y)*k;
   hd.set(hp.x/innerWidth*2-1,1-hp.y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();const s=(z-cam.position.z)/hd.z;d.position.copy(cam.position).addScaledVector(hd,s);
-  /* smaile sliecas kustības virzienā */lean+=((hold?clamp((hp.x-ox)*14,-170,170):0)-lean)*Math.min(1,dt*12);const t=K.on?aimP:{x:d.position.x*.5+lean,y:20};hd.set(d.position.x-t.x,d.position.y-t.y,d.position.z).normalize();d.quaternion.copy(q1.setFromUnitVectors(Z,hd));d.rotateZ(.4);d.userData.q=0;d.position.addScaledVector(hd,-55)}
+  /* smaile sliecas kustības virzienā */lean+=((hold?clamp((hp.x-ox)*14,-170,170):0)-lean)*Math.min(1,dt*12);const t={x:d.position.x*.8+lean,y:d.position.y+base.d*.17};hd.set(d.position.x-t.x,d.position.y-t.y,d.position.z).normalize();d.quaternion.copy(q1.setFromUnitVectors(Z,hd));d.rotateZ(.4);d.userData.q=0}
 /* ---------- cikls ---------- */
 const e0=f=>f.dur||.34;let pt=0;const Z=new T3.Vector3(0,0,1),q1=new T3.Quaternion(),dir=new T3.Vector3();
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-pt)/1000);if(!window.__hq)pace(n-pt);pt=n;const pause=!$('menu').hidden&&live||!$('rules').hidden;
@@ -157,7 +152,7 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-pt)/1000
   const on=st==='aim'&&!pause&&$('menu').hidden&&K.on;ret.visible=!!on;if(on){ret.position.set(aimP.x,aimP.y,6);for(const m of[rg,rs,rf])m.scale.setScalar(16)}
   hiM.opacity=st==='aiAim'?.32+.18*Math.sin(n/90):0;
   const f=0,kk=calm?1:Math.min(1,dt*5);zoom+=(f-zoom)*kk;const m=st==='menu'&&!calm?Math.sin(n/4200):0;cx+=((f?aimP.x*.4:m*90)-cx)*kk;cy+=((f?aimP.y*.4:0)-cy)*kk;const d=base.d*(1-.15*zoom);cam.position.set(cx+m*60,base.y*(1-.15*zoom)+cy,d);cam.lookAt(cx*.9,base.y*(1-.15*zoom)+cy*.9,0);R.render(S,cam)}
-window.__d={R,S,flick,PO,get s(){return{st,P,left,legs,turn,thrown}},put(x,y){throwAt(x,y)},goal};
+window.__d={R,S,cam,flick,PO,get s(){return{st,P,left,legs,turn,thrown}},put(x,y){throwAt(x,y)},goal};
 lang();size();requestAnimationFrame(n=>{pt=n;frame(n);$('load').remove()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 };
