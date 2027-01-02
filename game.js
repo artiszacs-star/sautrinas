@@ -86,6 +86,7 @@ function land(){const h=D.hit(fl.x,fl.y);fl.d.userData.q=1;thud(h.m>0);thrown[P]
   else{st=isAi(P)?'ai':'aim';hud();if(isAi(P))later(550,think)}}
 function next(){if(np()===2)P=1-P;begin()}
 function win(){st='show';legs[P]++;live=legs[P]<O.legs&&np()===2;[523,659,784,1047,1319].forEach((f,i)=>tone(f,.15,.5,i*.12));later(1300,()=>{st='end';const solo=O.who==='solo',m=solo||legs[P]>=O.legs,k=O.game+O.dbl,n=thrown[P];let rec=false;if(solo&&(!BEST[k]||n<BEST[k])){BEST[k]=n;rec=true;save()}
+  if(!P&&O.who!=='two'&&window.TL)TL.score('darts-'+O.game,n);
   $('eT').textContent=solo?t('solo1'):O.who==='two'?t(m?'mWin':'wins',name(P)):P?t(m?'mLose':'wins',name(1)):t(m?'mWinY':'winY');
   $('eS').textContent=solo?t('darts',n)+(rec?'. '+t('rec'):'. '+t('best',BEST[k])):t('score',legs[0],legs[1])+(clock()?'':'. '+avg(P));
   $('eN').textContent=t(m?'anew':'next');$('eN').onclick=()=>{first=np()===2?1-first:0;m?match():leg()};$('end').hidden=false;hud()})}
